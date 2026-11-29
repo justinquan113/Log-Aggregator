@@ -1,0 +1,17 @@
+# Build artifacts - everything here is produced by `make`
+logd
+logctl
+loggen
+producer
+test_workers
+dispatcher_test
+*.o
+*.dSYM/
+
+# Runtime output
+logs/
+/tmp/logd.fifo
+/tmp/logd.sock
+
+# Editor / OS
+.DS_Store
