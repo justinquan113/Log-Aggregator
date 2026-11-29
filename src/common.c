@@ -19,9 +19,12 @@ const char *level_name(level_t lvl){
         return "?";
     } 
     
-    if(lvl == LVL_INFO) return "INFO";
-    if(lvl == LVL_WARN) return "WARN";
-    if(lvl == LVL_DEBUG) return "DEBUG";    
+    if(lvl == LVL_DEBUG) return "DEBUG";
+    if(lvl == LVL_INFO)  return "INFO";
+    if(lvl == LVL_WARN)  return "WARN";
+    if(lvl == LVL_ERROR) return "ERROR";
+    
+    return "?";
 }
 
 int msg_parse(const char *line, char *src_out, size_t src_sz,level_t *lvl_out){
