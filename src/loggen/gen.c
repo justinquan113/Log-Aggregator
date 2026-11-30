@@ -19,7 +19,7 @@
 
 /* Notes
     - Need to allow for comments to occur
-    - Crashes if there is blank lines in .def 
+    - Crashes if there is blank lines in .def
     - Only supports ordinary messages i.e. Parser does not accept quotations within messages
     - Check for duplicates
     - Can optimize the for loop into a function when writing to file
