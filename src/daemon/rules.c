@@ -23,8 +23,8 @@ static sem_t           g_rw_mutex;
 static pthread_mutex_t g_rcount_mutex = PTHREAD_MUTEX_INITIALIZER;
 static int             g_read_count   = 0;
 
-// Retry sem_wait if something interrupts, sem_wait will return -1 and errno will be set to EINTR
-// When semaphore is > 0, sem_wait will return 0 and break out of loop
+/* Retry sem_wait if something interrupts, sem_wait will return -1 and errno will be set to EINTR
+When semaphore is > 0, sem_wait will return 0 and break out of loop */
 int sem_wait_retry(sem_t *sem) {
     while (sem_wait(sem) == -1) {
         if (errno != EINTR) {
@@ -61,7 +61,7 @@ void rules_write_end(void) {
     sem_post(&g_rw_mutex);
 }
 
-int init_rules(const char *path) {
+int rules_init(const char *path) {
     if (sem_init(&g_rw_mutex, 0, 1) != 0) {
         return -1;
     }
