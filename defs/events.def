@@ -1,3 +1,5 @@
+// Just for testing purposes at the moment
+
 LOGIN_FAIL         WARN        "user %s failed login"
 FILE_OPEN          INFO        "file %s opened"
 FILE_DELETE        WARN        "file %s deleted"

@@ -196,7 +196,7 @@ int main () {
     }
 
     /* Generate file log_h */
-    log_file = fopen("log_defs.h", "w");
+    log_file = fopen("include/log_defs.h", "w");
 
     if (log_file == NULL) {
         perror("create file");
