@@ -9,15 +9,24 @@ LDFLAGS = -pthread
 CORE       = src/common.c src/daemon/queue.c src/daemon/workers.c
 DISPATCHER = src/daemon/dispatcher.c
 DAEMON     = $(CORE) $(DISPATCHER) src/daemon/main.c
+LOGGEN = src/loggen/gen.c src/loggen/harness.c 
+PRODUCER = src/loggen/producer.c
 
 # Everything depends on the shared contract: touch common.h and all three
 # binaries rebuild, so nobody ever runs against a stale struct layout.
 HDR = include/common.h
+LHDR = include/harness.h
 
-all: logd
+all: logd loggen producer
 
 logd: $(DAEMON) $(HDR)
 	$(CC) $(CFLAGS) $(DAEMON) $(LDFLAGS) -o $@
+
+loggen: $(LOGGEN) $(LHDR) $(HDR)
+	$(CC) $(CFLAGS) $(LOGGEN) $(LDFLAGS) -o $@
+
+producer: $(PRODUCER) $(HDR)
+	$(CC) $(CFLAGS) $(PRODUCER) $(LDFLAGS) -o $@
 
 # Queue + worker pool only. No FIFO, no poll(), no signals - main() in the
 # test plays the dispatcher's role by pushing directly.
@@ -39,7 +48,7 @@ test: tests
 	@./dispatcher_test
 
 clean:
-	rm -rf logd test_workers dispatcher_test *.dSYM
+	rm -rf logd loggen producer test_workers dispatcher_test *.dSYM
 	rm -f /tmp/logd.fifo /tmp/logd.sock
 
 .PHONY: all tests test clean
