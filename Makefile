@@ -69,7 +69,7 @@ test: tests
 # ======================================================================
 
 clean:
-	rm -rf logd logctl loggen producer test_workers dispatcher_test *.dSYM
+	rm -rf logd logctl loggen daemon producer test_workers dispatcher_test *.dSYM
 	rm -f /tmp/logd.fifo /tmp/logd.sock
 
 .PHONY: all clean logctl daemon loggen producer tests test
