@@ -7,15 +7,15 @@
 # has to stay above everything else.
 # logd is first so a failure in the tooling targets does not block the
 # daemon build. (producer currently fails - see note at the bottom.)
-all: logd logctl daemon loggen producer
-
-
+all: logd logctl loggen producer
 
 CC = gcc
 CFLAGS = -Wall -Wextra -Wpedantic -g -O0 -std=gnu11 -pthread -I./include
+HDR        = include/common.h
+LHDR        = include/harness.h
 CLIENT = src/logctl/logctl.c
 SERVER = src/logctl/testcontrol.c
-LOGGEN = src/loggen/gen.c
+LOGGEN = src/loggen/gen.c src/loggen/harness.c 
 PRODUCER = src/loggen/producer.c
 
 logctl:
@@ -24,21 +24,22 @@ logctl:
 daemon:
 	$(CC) $(CFLAGS) $(SERVER) -o daemon
 
-loggen:
-	$(CC) $(CFLAGS) $(LOGGEN) -o loggen
+loggen: $(LOGGEN) $(LHDR) $(HDR)
+	$(CC) $(CFLAGS) $(LOGGEN) $(LDFLAGS) -o $@
 
-producer:
-	$(CC) $(CFLAGS) $(PRODUCER) -o producer
+producer: $(PRODUCER) $(HDR)
+	$(CC) $(CFLAGS) $(PRODUCER) $(LDFLAGS) -o $@
 
 
-
-HDR        = include/common.h
+# Everything depends on the shared contract: touch common.h and all three
+# binaries rebuild, so nobody ever runs against a stale struct layout.
 CORE       = src/common.c src/daemon/queue.c src/daemon/workers.c
 DISPATCHER = src/daemon/dispatcher.c
 DAEMON     = $(CORE) $(DISPATCHER) src/daemon/main.c
 
 logd: $(DAEMON) $(HDR)
 	$(CC) $(CFLAGS) $(DAEMON) -o $@
+
 
 # Queue + worker pool only. No FIFO, no poll(), no signals - main() in the
 # test plays the dispatcher's role by pushing directly.
@@ -68,8 +69,7 @@ test: tests
 # ======================================================================
 
 clean:
-	rm -f logctl daemon loggen producer
-	rm -rf logd test_workers dispatcher_test *.dSYM
+	rm -rf logd logctl loggen daemon producer test_workers dispatcher_test *.dSYM
 	rm -f /tmp/logd.fifo /tmp/logd.sock
 
 .PHONY: all clean logctl daemon loggen producer tests test
