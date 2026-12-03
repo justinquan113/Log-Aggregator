@@ -7,16 +7,17 @@
 # has to stay above everything else.
 # logd is first so a failure in the tooling targets does not block the
 # daemon build. (producer currently fails - see note at the bottom.)
-all: logd logctl daemon loggen producer
-
-
+all: logd logctl loggen producer
 
 CC = gcc
 CFLAGS = -Wall -Wextra -Wpedantic -g -O0 -std=gnu11 -pthread -I./include
+HDR        = include/common.h
+LHDR        = include/harness.h
 CLIENT = src/logctl/logctl.c
 SERVER = src/logctl/testcontrol.c
-LOGGEN = src/loggen/gen.c
+LOGGEN = src/loggen/gen.c src/loggen/harness.c 
 PRODUCER = src/loggen/producer.c
+HARNESS = src/loggen/harness.c
 
 logctl:
 	$(CC) $(CFLAGS) $(CLIENT) -o logctl
@@ -24,15 +25,17 @@ logctl:
 daemon:
 	$(CC) $(CFLAGS) $(SERVER) -o daemon
 
-loggen:
-	$(CC) $(CFLAGS) $(LOGGEN) -o loggen
+loggen: $(LOGGEN) $(LHDR) $(HDR)
+	$(CC) $(CFLAGS) $(LOGGEN) $(LDFLAGS) -o $@
 
-producer:
-	$(CC) $(CFLAGS) $(PRODUCER) -o producer
+producer: $(PRODUCER) $(HDR)
+	$(CC) $(CFLAGS) $(PRODUCER) $(LDFLAGS) -o $@
 
+harness.o: $(HARNESS) $(LHDR) $(HDR)
+	$(CC) $(CFLAGS) -c $(HARNESS) -o $@
 
-
-HDR        = include/common.h
+# Everything depends on the shared contract: touch common.h and all three
+# binaries rebuild, so nobody ever runs against a stale struct layout.
 CORE       = src/common.c src/daemon/queue.c src/daemon/workers.c
 ROUTING    = src/daemon/rules.c src/daemon/output.c src/daemon/control.c
 DISPATCHER = src/daemon/dispatcher.c
@@ -58,7 +61,38 @@ test_workers: $(CORE) $(ROUTING) test/workers_test.c $(HDR)
 dispatcher_test: $(CORE) $(ROUTING) $(DISPATCHER) test/dispatcher_test.c $(HDR)
 	$(CC) $(CFLAGS) $(CORE) $(ROUTING) $(DISPATCHER) test/dispatcher_test.c -o $@
 
-tests: queue_test test_workers dispatcher_test
+# ======================================================================
+# Loggen unit tests
+# ======================================================================
+
+TEST_LOGGEN_SRC = tests/test_loggen/test_gen.c
+TEST_PRODUCER_SRC = tests/test_loggen/test_producer.c
+TEST_HARNESS_SRC = tests/test_loggen/test_harness.c
+
+test_loggen: $(TEST_LOGGEN_SRC) src/loggen/gen.c $(LHDR) $(HDR)
+	$(CC) $(CFLAGS) -DLOGGEN_TEST \
+	$(TEST_LOGGEN_SRC) src/loggen/gen.c \
+	-o $@
+
+test_producer: producer $(TEST_PRODUCER_SRC) $(HDR)
+	$(CC) $(CFLAGS) -I./include \
+	$(TEST_PRODUCER_SRC) \
+	-o $@
+
+test_harness: producer $(TEST_HARNESS_SRC) harness.o  $(LHDR) $(HDR)
+	$(CC) $(CFLAGS) -DLOGGEN_TEST \
+	$(TEST_HARNESS_SRC) harness.o \
+	-o $@
+
+# ======================================================================
+# Logctl unit tests
+# ======================================================================
+TEST_LOGCTL_SRC = tests/test_logctl/test_logctl.c
+
+test_logctl: $(TEST_LOGCTL_SRC) $(CLIENT) $(HDR)
+	$(CC) $(CFLAGS) -DLOGCTL_TEST $(TEST_LOGCTL_SRC) -o $@
+
+tests: test_workers dispatcher_test test_loggen test_producer test_harness test_logctl
 
 test: tests
 	@echo "===== queue_test ====="
@@ -69,6 +103,15 @@ test: tests
 	@echo
 	@echo "===== dispatcher_test ====="
 	@./dispatcher_test
+	@echo
+	@echo "===== test_loggen ====="
+	@./test_loggen
+	@echo "===== test_producer ====="
+	@./test_producer
+	@echo "===== test_harness ====="
+	@./test_harness
+	@echo "===== test logctl ====="
+	@./test_logctl
 
 # ======================================================================
 # Shared targets - make cannot have two rules with the same name, so
@@ -76,10 +119,9 @@ test: tests
 # ======================================================================
 
 clean:
-	rm -f logctl daemon loggen producer
-	rm -rf logd queue_test test_workers dispatcher_test *.dSYM
+	rm -rf logd queue_test test_workers dispatcher_test logctl loggen daemon producer test_workers dispatcher_test test_loggen test_producer test_harness test_logctl *.dSYM *.o
 	rm -f /tmp/logd.fifo /tmp/logd.sock
 
-.PHONY: all clean logctl daemon loggen producer tests test
+.PHONY: all clean logctl daemon loggen producer tests test test_loggen test_producer test_harness test_logctl test_workers dispatcher_test
 
 

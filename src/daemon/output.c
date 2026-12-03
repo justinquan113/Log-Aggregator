@@ -34,7 +34,7 @@ int output_init(void) {
 
     // initiate mutex lock and increment global file count
     pthread_mutex_lock(&g_table_lock);
-    g_file_count++;
+    g_file_count = 0;
     for (int i = 0; i < MAX_OUTPUT_FILES; i++) {
         g_files[i].path[0] = '\0';
         g_files[i].fd = -1;
@@ -103,6 +103,10 @@ int output_write(int idx, const char *line) {
             if (errno == EINTR) {
                 continue;
             }
+            pthread_mutex_unlock(&f->lock);
+            return -1;
+        }
+        if (n == 0) {
             pthread_mutex_unlock(&f->lock);
             return -1;
         }

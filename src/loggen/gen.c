@@ -2,6 +2,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include <ctype.h>
+#include <unistd.h>
+#include "harness.h"
 #include "common.h"
 
 #define LOG_DEF_HEADER "#ifndef LOG_DEF_H\n#define LOG_DEF_H\n#include \"common.h\"\n\n"
@@ -144,105 +146,187 @@ int parse_def (const char *definition, char *event_ID, size_t ID_size, level_t *
     return 0;
 }
 
-int main () {
+/* Parse a command given to loggen */
+int parse_h_command(int argc, char *argv[], int *num_producers, int *repetitions, char **reps_string){
 
-    FILE *log_file;
-    FILE *def_file = fopen(EVENTS_PATH, "r");
+    int opt;
 
-    if (def_file == NULL) {
-        perror("open file");
-        return EXIT_FAILURE;
-    }
-
-    char line[512];
-    char event_ID[MAX_DEFS][64];
-    char event_msg[MAX_DEFS][512];
-    level_t event_severity[MAX_DEFS];
-    int event_count = 0;
-
-
-    
-    /* Transform data from file into appropraited defs */
-    while (fgets(line, sizeof(line), def_file) != NULL)
-    {
-        if (event_count >= MAX_DEFS)
-        {
-            printf("Events is greater than maximum number of definitions");
-            fclose(def_file);
-            return EXIT_FAILURE;
-
+    while ((opt = getopt(argc, argv, "p:n:")) != -1) {
+        switch (opt) {
+            case 'p':
+                *num_producers = atoi(optarg); 
+                break;
+            case 'n':
+                *repetitions = atoi(optarg);
+                *reps_string = optarg;   
+                break;
+            case '?':
+                printf("Usage: %s <command> [-p num] [-n num]\n", argv[0]);
+                return EXIT_FAILURE;
         }
-        
-        /* transform line into agreed format  */
-        if (parse_def(line, event_ID[event_count], sizeof(event_ID[event_count]), &event_severity[event_count], event_msg[event_count], sizeof(event_msg[event_count])) != 0) {
-            printf("Invalid event definition: %s", line);
-            fclose(def_file);
-            return EXIT_FAILURE;
-        }
-
-        event_count ++;
     }
 
-    if (ferror(def_file)) {
-        perror("Error reading definitions file");
-        fclose(def_file);
+    if (optind >= argc) {
+        printf("Error: Missing command (e.g., 'run')\n");
         return EXIT_FAILURE;
     }
-    
-    if (event_count == 0) {
-        printf("Error: No event definitions found in %s\n", EVENTS_PATH);
-        fclose(def_file);
-        return EXIT_FAILURE;
-    }
-
-    /* Generate file log_h */
-    log_file = fopen("include/log_defs.h", "w");
-
-    if (log_file == NULL) {
-        perror("create file");
-        fclose(def_file);
-        return EXIT_FAILURE;
-    }
-
-    /* Initialize file header for .h*/
-    fprintf(log_file, "%s", LOG_DEF_HEADER);
-
-
-    /* write to the log def file */
-    /* Write event_ID */
-    fprintf(log_file, "%s", EVENT_ID_START);
-
-    for (int i = 0; i < event_count; i++) {
-        fprintf(log_file, "%s,\n\t", event_ID[i]);
-    }
-
-    fprintf(log_file, "%s", EVENT_ID_END);
-
-    /* Write event_severity */
-    fprintf(log_file, "%s", EVENT_SEVERITY_START);
-
-    for (int i = 0; i < event_count; i++) {
-        fprintf(log_file, "[%s] = ", event_ID[i]);
-        fprintf(log_file, "%s,\n\t", severity_names[event_severity[i]]);
-    }
-
-    fprintf(log_file, "%s", CLOSING_BRACKET);
-
-    /* Write event_string */
-    fprintf(log_file, "%s", EVENT_STRING_START);
-
-    for (int i = 0; i < event_count; i++) {
-        fprintf(log_file, "[%s] = ", event_ID[i]);
-        fprintf(log_file, "\"%s\",\n\t", event_msg[i]);
-    }
-
-    fprintf(log_file, "%s", CLOSING_BRACKET);
-
-
-    fprintf(log_file, "%s", LOG_DEF_END);
-
-    fclose(log_file);
-    fclose(def_file);
 
     return 0;
 }
+
+int generate_header_file () {
+
+        FILE *log_file;
+        FILE *def_file = fopen(EVENTS_PATH, "r");
+
+        if (def_file == NULL) {
+            perror("open file");
+            return EXIT_FAILURE;
+        }
+
+        char line[512];
+        char event_ID[MAX_DEFS][64];
+        char event_msg[MAX_DEFS][512];
+        level_t event_severity[MAX_DEFS];
+        int event_count = 0;
+
+
+        
+        /* Transform data from file into appropraited defs */
+        while (fgets(line, sizeof(line), def_file) != NULL) {
+
+            if (event_count >= MAX_DEFS) {
+                printf("Events is greater than maximum number of definitions");
+                fclose(def_file);
+                return EXIT_FAILURE;
+
+            }
+            
+            /* transform line into agreed format  */
+            if (parse_def(line, event_ID[event_count], sizeof(event_ID[event_count]), &event_severity[event_count], event_msg[event_count], sizeof(event_msg[event_count])) != 0) {
+                printf("Invalid event definition: %s", line);
+                fclose(def_file);
+                return EXIT_FAILURE;
+            }
+
+            event_count ++;
+        }
+
+        if (ferror(def_file)) {
+            perror("Error reading definitions file");
+            fclose(def_file);
+            return EXIT_FAILURE;
+        }
+        
+        if (event_count == 0) {
+            printf("Error: No event definitions found in %s\n", EVENTS_PATH);
+            fclose(def_file);
+            return EXIT_FAILURE;
+        }
+
+        /* Generate file log_h */
+        log_file = fopen("include/log_defs.h", "w");
+
+        if (log_file == NULL) {
+            perror("create file");
+            fclose(def_file);
+            return EXIT_FAILURE;
+        }
+
+        /* Initialize file header for .h*/
+        fprintf(log_file, "%s", LOG_DEF_HEADER);
+
+
+        /* write to the log def file */
+        /* Write event_ID */
+        fprintf(log_file, "%s", EVENT_ID_START);
+
+        for (int i = 0; i < event_count; i++) {
+            fprintf(log_file, "%s,\n\t", event_ID[i]);
+        }
+
+        fprintf(log_file, "%s", EVENT_ID_END);
+
+        /* Write event_severity */
+        fprintf(log_file, "%s", EVENT_SEVERITY_START);
+
+        for (int i = 0; i < event_count; i++) {
+            fprintf(log_file, "[%s] = ", event_ID[i]);
+            fprintf(log_file, "%s,\n\t", severity_names[event_severity[i]]);
+        }
+
+        fprintf(log_file, "%s", CLOSING_BRACKET);
+
+        /* Write event_string */
+        fprintf(log_file, "%s", EVENT_STRING_START);
+
+        for (int i = 0; i < event_count; i++) {
+            fprintf(log_file, "[%s] = ", event_ID[i]);
+            fprintf(log_file, "\"%s\",\n\t", event_msg[i]);
+        }
+
+        fprintf(log_file, "%s", CLOSING_BRACKET);
+
+
+        fprintf(log_file, "%s", LOG_DEF_END);
+
+        fclose(log_file);
+        fclose(def_file);
+
+        return 0;
+}
+
+
+#ifndef LOGGEN_TEST
+
+/* Avoids having duplicate entry points for testing file*/
+int main (int argc, char* argv[]) {
+
+    if (argc < 2) {
+        printf("Invalid number of arguements\n");
+        return EXIT_FAILURE;
+    }
+        
+     /* Use harness functionality*/
+     if (strcmp(argv[1], "run") == 0) {
+
+        int num_producers = 1;
+        int repetitions = 1;
+        char *reps_string = NULL;
+
+        int parse_result = parse_h_command(argc, argv, &num_producers, &repetitions, &reps_string);
+        if (parse_result != 0){
+            return EXIT_FAILURE;
+        }
+
+        if (num_producers < 1 || repetitions < 1) {
+            printf("Processes and messages must be at least 1\n");
+            return EXIT_FAILURE;
+        }
+
+        long long expected_msg = (long long)num_producers * repetitions;
+        
+        /* Function that forks and creates children */
+        int run_result = run_command(reps_string, num_producers, expected_msg);
+
+        if (run_result < 0){
+            return EXIT_FAILURE;
+        }
+    }
+
+    else if ( strcmp(argv[1], "gen") == 0 ){
+        int header_result = generate_header_file();
+
+        if (header_result != 0) {
+            return EXIT_FAILURE;
+        }
+    }
+    else {
+        printf("Usage: ./loggen run -p <processes> -n <messages>\nAlternative: ./loggen gen\n");
+        return EXIT_FAILURE;
+    }
+
+    return 0;
+}
+
+#endif
