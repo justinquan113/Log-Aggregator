@@ -48,18 +48,18 @@ logd: $(DAEMON) $(HDR)
 # a 1024-slot ring. Uses its own counting consumer rather than worker_main,
 # so it links against queue.c only - no rules table, no sem_init, no
 # rules.conf. Runs anywhere, including macOS.
-queue_test: src/daemon/queue.c test/queue_test.c $(HDR)
-	$(CC) $(CFLAGS) src/daemon/queue.c test/queue_test.c -o $@
+queue_test: src/daemon/queue.c tests/queue_test.c $(HDR)
+	$(CC) $(CFLAGS) src/daemon/queue.c tests/queue_test.c -o $@
 
 # Queue + worker pool, with real routing. Needs Paul's rules.c/output.c,
 # which means it needs a working sem_init - it will not run on macOS.
-test_workers: $(CORE) $(ROUTING) test/workers_test.c $(HDR)
-	$(CC) $(CFLAGS) $(CORE) $(ROUTING) test/workers_test.c -o $@
+test_workers: $(CORE) $(ROUTING) tests/workers_test.c $(HDR)
+	$(CC) $(CFLAGS) $(CORE) $(ROUTING) tests/workers_test.c -o $@
 
 # Real FIFO and real poll() loop, with dispatcher_run on its own thread so
 # the test's main() can write to the FIFO and then set g_shutdown.
-dispatcher_test: $(CORE) $(ROUTING) $(DISPATCHER) test/dispatcher_test.c $(HDR)
-	$(CC) $(CFLAGS) $(CORE) $(ROUTING) $(DISPATCHER) test/dispatcher_test.c -o $@
+dispatcher_test: $(CORE) $(ROUTING) $(DISPATCHER) tests/dispatcher_test.c $(HDR)
+	$(CC) $(CFLAGS) $(CORE) $(ROUTING) $(DISPATCHER) tests/dispatcher_test.c -o $@
 
 # ======================================================================
 # Loggen unit tests
@@ -92,7 +92,7 @@ TEST_LOGCTL_SRC = tests/test_logctl/test_logctl.c
 test_logctl: $(TEST_LOGCTL_SRC) $(CLIENT) $(HDR)
 	$(CC) $(CFLAGS) -DLOGCTL_TEST $(TEST_LOGCTL_SRC) -o $@
 
-tests: test_workers dispatcher_test test_loggen test_producer test_harness test_logctl
+tests: queue_test test_workers dispatcher_test test_loggen test_producer test_harness test_logctl
 
 test: tests
 	@echo "===== queue_test ====="
