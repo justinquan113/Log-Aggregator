@@ -54,7 +54,7 @@ void rules_read_end(void) {
 }
 
 void rules_write_begin(void) {
-    sem_wait_nointr(&g_rw_mutex);
+    sem_wait_retry(&g_rw_mutex);
 }
 
 void rules_write_end(void) {
@@ -71,7 +71,7 @@ int rules_init(const char *path) {
     g_cfg.max_size = DEFAULT_MAX_SIZE;
     g_cfg.min_level = LVL_DEBUG;
 
-    if (rules_reload(path < 0)) {
+    if (rules_reload(path) < 0) {
         return -1;
     }
     return 0;

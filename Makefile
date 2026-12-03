@@ -35,7 +35,7 @@ producer:
 HDR        = include/common.h
 CORE       = src/common.c src/daemon/queue.c src/daemon/workers.c
 DISPATCHER = src/daemon/dispatcher.c
-DAEMON     = $(CORE) $(DISPATCHER) src/daemon/main.c
+DAEMON     = $(CORE) $(DISPATCHER) src/daemon/main.c src/daemon/rules.c src/daemon/output.c src/daemon/control.c
 
 logd: $(DAEMON) $(HDR)
 	$(CC) $(CFLAGS) $(DAEMON) -o $@

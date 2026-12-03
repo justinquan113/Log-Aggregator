@@ -10,7 +10,7 @@
 
 
 
-extern int copy_rules_path(int idx, char *buf, size_t buf_sz);
+extern int copy_rule_path(int idx, char *buf, size_t buf_sz);
 
 #define MAX_OUTPUT_FILES 128
 
@@ -49,7 +49,7 @@ static int find_or_add_slot(const char *path) {
     pthread_mutex_lock(&g_table_lock);
 
     for (int i = 0; i < g_file_count; i++) {
-        if (strcmp(g_files[i].path == 0)) {
+        if (strcmp(g_files[i].path, path) == 0) {
             pthread_mutex_unlock(&g_table_lock);
             return i;
         } 
@@ -75,7 +75,7 @@ int output_write(int idx, const char *line) {
     }
 
     char path[MAX_PATH_LEN];
-    if (copy_rules_path(idx, path, sizeof(path)) != 0) {
+    if (copy_rule_path(idx, path, sizeof(path)) != 0) {
         return -1;
     }
 
@@ -95,7 +95,7 @@ int output_write(int idx, const char *line) {
         }
     }
 
-    size_t len = stlen(line);
+    size_t len = strlen(line);
     size_t written = 0;
     while (written < len) {
         ssize_t n = write(f->fd, line + written, len - written);

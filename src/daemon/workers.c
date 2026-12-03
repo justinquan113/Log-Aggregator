@@ -14,8 +14,11 @@ void *worker_main(void *arg){
            printf("Error Invalid Message\n");
            continue;
         }
-        /*later is supposed to write to a file*/
-        printf("worker: level= %s source= %s raw=%s\n", level_name(lvl), src, msg.line);
+     
+        int idx = rules_match(src, lvl);
+        if(idx != -1){
+            output_write(idx, msg.line);
+        }
     }
 
     return NULL;
