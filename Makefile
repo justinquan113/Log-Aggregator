@@ -17,6 +17,7 @@ CLIENT = src/logctl/logctl.c
 SERVER = src/logctl/testcontrol.c
 LOGGEN = src/loggen/gen.c src/loggen/harness.c 
 PRODUCER = src/loggen/producer.c
+HARNESS = src/loggen/harness.c
 
 logctl:
 	$(CC) $(CFLAGS) $(CLIENT) -o logctl
@@ -30,6 +31,8 @@ loggen: $(LOGGEN) $(LHDR) $(HDR)
 producer: $(PRODUCER) $(HDR)
 	$(CC) $(CFLAGS) $(PRODUCER) $(LDFLAGS) -o $@
 
+harness.o: $(HARNESS) $(LHDR) $(HDR)
+	$(CC) $(CFLAGS) -c $(HARNESS) -o $@
 
 # Everything depends on the shared contract: touch common.h and all three
 # binaries rebuild, so nobody ever runs against a stale struct layout.
@@ -46,15 +49,46 @@ logd: $(DAEMON) $(HDR)
 #
 # Week 2: once worker_main() calls rules_match()/output_write(), add
 # src/daemon/rules.c and src/daemon/output.c to both lines below.
-test_workers: $(CORE) test/workers_test.c $(HDR)
-	$(CC) $(CFLAGS) $(CORE) test/workers_test.c -o $@
+test_workers: $(CORE) tests/workers_test.c $(HDR)
+	$(CC) $(CFLAGS) $(CORE) tests/workers_test.c -o $@
 
 # Real FIFO and real poll() loop, with dispatcher_run on its own thread so
 # the test's main() can write to the FIFO and then set g_shutdown.
-dispatcher_test: $(CORE) $(DISPATCHER) test/dispatcher_test.c $(HDR)
-	$(CC) $(CFLAGS) $(CORE) $(DISPATCHER) test/dispatcher_test.c -o $@
+dispatcher_test: $(CORE) $(DISPATCHER) tests/dispatcher_test.c $(HDR)
+	$(CC) $(CFLAGS) $(CORE) $(DISPATCHER) tests/dispatcher_test.c -o $@
 
-tests: test_workers dispatcher_test
+# ======================================================================
+# Loggen unit tests
+# ======================================================================
+
+TEST_LOGGEN_SRC = tests/test_loggen/test_gen.c
+TEST_PRODUCER_SRC = tests/test_loggen/test_producer.c
+TEST_HARNESS_SRC = tests/test_loggen/test_harness.c
+
+test_loggen: $(TEST_LOGGEN_SRC) src/loggen/gen.c $(LHDR) $(HDR)
+	$(CC) $(CFLAGS) -DLOGGEN_TEST \
+	$(TEST_LOGGEN_SRC) src/loggen/gen.c \
+	-o $@
+
+test_producer: producer $(TEST_PRODUCER_SRC) $(HDR)
+	$(CC) $(CFLAGS) -I./include \
+	$(TEST_PRODUCER_SRC) \
+	-o $@
+
+test_harness: producer $(TEST_HARNESS_SRC) harness.o  $(LHDR) $(HDR)
+	$(CC) $(CFLAGS) -DLOGGEN_TEST \
+	$(TEST_HARNESS_SRC) harness.o \
+	-o $@
+
+# ======================================================================
+# Logctl unit tests
+# ======================================================================
+TEST_LOGCTL_SRC = tests/test_logctl/test_logctl.c
+
+test_logctl: $(TEST_LOGCTL_SRC) $(CLIENT) $(HDR)
+	$(CC) $(CFLAGS) -DLOGCTL_TEST $(TEST_LOGCTL_SRC) -o $@
+
+tests: test_workers dispatcher_test test_loggen test_producer test_harness test_logctl
 
 test: tests
 	@echo "===== test_workers ====="
@@ -62,6 +96,15 @@ test: tests
 	@echo
 	@echo "===== dispatcher_test ====="
 	@./dispatcher_test
+	@echo
+	@echo "===== test_loggen ====="
+	@./test_loggen
+	@echo "===== test_producer ====="
+	@./test_producer
+	@echo "===== test_harness ====="
+	@./test_harness
+	@echo "===== test logctl ====="
+	@./test_logctl
 
 # ======================================================================
 # Shared targets - make cannot have two rules with the same name, so
@@ -69,9 +112,9 @@ test: tests
 # ======================================================================
 
 clean:
-	rm -rf logd logctl loggen daemon producer test_workers dispatcher_test *.dSYM
+	rm -rf logd logctl loggen daemon producer test_workers dispatcher_test test_loggen test_producer test_harness test_logctl *.dSYM *.o
 	rm -f /tmp/logd.fifo /tmp/logd.sock
 
-.PHONY: all clean logctl daemon loggen producer tests test
+.PHONY: all clean logctl daemon loggen producer tests test test_loggen test_producer test_harness test_logctl test_workers dispatcher_test
 
 

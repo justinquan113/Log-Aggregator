@@ -5,12 +5,17 @@
 #include <sys/types.h>
 #include <sys/wait.h>
 #include <errno.h>
-#include "harness.h"
 
 
 
 int run_command(char* reps_string, int num_producers, long long expected_msg) {
     
+
+        if (reps_string == NULL || num_producers <= 0) {
+            printf("Invalid producer arguments\n");
+            return EXIT_FAILURE;
+        }
+        
         int successful_producers = 0;
         int created_producers = 0;
         int failed_producers = 0;
@@ -38,7 +43,7 @@ int run_command(char* reps_string, int num_producers, long long expected_msg) {
                 char *producer_argv[] = { "./producer", reps_string, NULL };
                 execv("./producer", producer_argv);
                 perror("execv");
-                _exit(1);
+                _exit(127);
             }
 
         else {
@@ -73,13 +78,18 @@ int run_command(char* reps_string, int num_producers, long long expected_msg) {
 
             int exit_code = WEXITSTATUS(status);
 
-            if (exit_code != 0) {
+            if (exit_code == 127) {
                 failed_producers++;
                 all_succeeded = 0;
                 printf("Child %d failed with exit code %d\n", child_pids[i], exit_code);
             }
-            else {
+            else if (exit_code == 0) {
                 successful_producers++;
+            }
+            else {
+                failed_producers++;
+                all_succeeded = 0;
+                printf("Child %d exited with code %d\n", child_pids[i], exit_code);
             }
 
         }

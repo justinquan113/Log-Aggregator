@@ -277,6 +277,9 @@ int generate_header_file () {
 }
 
 
+#ifndef LOGGEN_TEST
+
+/* Avoids having duplicate entry points for testing file*/
 int main (int argc, char* argv[]) {
 
     if (argc < 2) {
@@ -292,7 +295,7 @@ int main (int argc, char* argv[]) {
         char *reps_string = NULL;
 
         int parse_result = parse_h_command(argc, argv, &num_producers, &repetitions, &reps_string);
-        if (parse_result < 0){
+        if (parse_result != 0){
             return EXIT_FAILURE;
         }
 
@@ -314,7 +317,7 @@ int main (int argc, char* argv[]) {
     else if ( strcmp(argv[1], "gen") == 0 ){
         int header_result = generate_header_file();
 
-        if (header_result < 0) {
+        if (header_result != 0) {
             return EXIT_FAILURE;
         }
     }
@@ -325,3 +328,5 @@ int main (int argc, char* argv[]) {
 
     return 0;
 }
+
+#endif
