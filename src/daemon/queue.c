@@ -1,34 +1,8 @@
-/*
- * queue.c - bounded FIFO queue between the dispatcher and the worker pool.
- * Owner: A (Justin).
- *
- * This is the textbook bounded-buffer producer/consumer problem (L13):
- *   - ONE producer: the dispatcher thread, calling queue_push()
- *   - N consumers:  the worker threads, calling queue_pop()
- *
- * Condition variables rather than semaphores. Either satisfies the memo,
- * but unnamed sem_init() is not implemented on macOS and we build on both.
- *
- * INVARIANT: every field of queue_t is read and written ONLY while
- * q->lock is held. That is why q->shutdown can be a plain int instead of
- * volatile sig_atomic_t - the mutex supplies the ordering guarantees that
- * volatile would otherwise have to.
- *
- * LOCK ORDER: this file takes only q->lock, which sits in the middle of
- * the global order (rules -> queue -> file). It must therefore never call
- * into rules.c or output.c. It doesn't, and it never should.
- */
 
 #include "common.h"
-
-#include <stdio.h>      /* snprintf */
-
-
+#include <stdio.h>    
 /* ---------------------------------------------------------------------
  * queue_init - prepare an empty queue.
- *
- * Called once from main.c before any thread is created, so no locking is
- * needed here.
  * ------------------------------------------------------------------ */
 void queue_init(queue_t *q)
 {
@@ -51,10 +25,6 @@ void queue_init(queue_t *q)
 
 /* ---------------------------------------------------------------------
  * queue_destroy - release the mutex and condition variables.
- *
- * Called from main.c AFTER every worker has been pthread_join()ed.
- * Destroying a mutex another thread is blocked on is undefined behaviour,
- * so the join has to happen first.
  * ------------------------------------------------------------------ */
 void queue_destroy(queue_t *q)
 {
@@ -66,10 +36,6 @@ void queue_destroy(queue_t *q)
 
 /* ---------------------------------------------------------------------
  * queue_push - append one line. Blocks while the queue is full.
- *
- * Returns 1 if the line was queued, 0 if the queue is shutting down.
- * The 0 case is what stops a dispatcher blocked on a full queue from
- * hanging forever when SIGTERM arrives.
  * ------------------------------------------------------------------ */
 int queue_push(queue_t *q, const char *line)
 {
@@ -100,14 +66,6 @@ int queue_push(queue_t *q, const char *line)
 
 /* ---------------------------------------------------------------------
  * queue_pop - take the oldest line. Blocks while the queue is empty.
- *
- * Returns 1 and fills *out on success.
- * Returns 0 ONLY when the queue is shutting down AND drained.
- *
- * That contract is deliberate: it makes "workers drain the queue before
- * exiting" fall out of the worker's `while (queue_pop(...))` loop for
- * free, with no separate drain phase.
- *
  * ------------------------------------------------------------------ */
 int queue_pop(queue_t *q, msg_t *out)
 {
@@ -133,13 +91,8 @@ int queue_pop(queue_t *q, msg_t *out)
 
 }
 
-
 /* ---------------------------------------------------------------------
  * queue_shutdown - tell everyone to stop.
- *
- * Called from main.c once dispatcher_run() returns. Idempotent: calling
- * it twice must be harmless.
- 
  * ------------------------------------------------------------------ */
 void queue_shutdown(queue_t *q)
 {
@@ -152,13 +105,8 @@ void queue_shutdown(queue_t *q)
     pthread_mutex_unlock(&q->lock);
 }
 
-
 /* ---------------------------------------------------------------------
  * queue_depth - current number of queued messages, for `logctl status`.
- *
- * Exists so control.c can report depth without reaching into q->count
- * directly - an unlocked read of that field is a data race, and Helgrind
- * will flag it in Week 3.
  * ------------------------------------------------------------------ */
 size_t queue_depth(queue_t *q)
 {

@@ -17,7 +17,7 @@ volatile sig_atomic_t g_reload   = 0;
  * void *(*)(void *). This adapts between them.
  */
 static void *dispatcher_thread(void *arg){
-    dispatcher_run(*(int *)arg);
+    dispatcher_run(*(int *)arg, -1);  /* -1 = poll() ignores this slot; no socket in this test */
     return NULL;
 }
 
@@ -39,6 +39,15 @@ int main(void){
     int fd = open(FIFO_PATH, O_RDWR | O_NONBLOCK);
     if(fd < 0){
         perror("test: open fifo");
+        return 1;
+    }
+    
+    if(rules_init(RULES_PATH) < 0){
+        fprintf(stderr, "test: rules_init failed on %s\n", RULES_PATH);
+        return 1;
+    }
+    if(output_init() < 0){
+        perror("test: output_init");
         return 1;
     }
 
@@ -67,9 +76,11 @@ int main(void){
     pthread_join(worker, NULL);
 
     queue_destroy(&g_queue);
+    output_close_all();             /* flush the log files to disk */
     close(fd);
     unlink(FIFO_PATH);
 
-    fprintf(stderr, "--- expected: 3 worker lines, 3 malformed, 1 blank skipped ---\n");
+    fprintf(stderr, "--- expected: 3 routed, 3 malformed, 1 blank skipped ---\n");
+    fprintf(stderr, "--- check with: cat logs/*.log ---\n");
     return 0;
 }

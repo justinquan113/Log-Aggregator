@@ -9,7 +9,7 @@
 
 /* serve ONE logctl client, start to finish, then hang up.*/
 static void serve_client(int listen_fd){
-    /*accepts the socket*/
+    /*pops off a socket and accepts it*/
     int client_fd = accept(listen_fd, NULL, NULL);
     if(client_fd < 0){
         if(errno != EINTR && errno != EAGAIN && errno != EWOULDBLOCK){
@@ -66,8 +66,7 @@ void dispatcher_run(int fifo_fd, int listen_fd){
         pfd[0].revents = 0;
         pfd[1].revents = 0;
 
-        /* 200 ms timeout so the signal flags get checked a few times a
-         * second even when the FIFO is completely idle. */
+        /*monitor file descriptors to see if they are ready for reading or writing*/
         int r = poll(pfd, 2, 200);
 
         if(r < 0){
@@ -97,7 +96,7 @@ void dispatcher_run(int fifo_fd, int listen_fd){
             continue;
         }
 
-        /*a logctl is waiting in the backlog - accept it, answer it, hang up*/
+        /*a logctl is waiting in the backlog, accept it*/
         if(pfd[1].revents & POLLIN){
             serve_client(listen_fd);
         }
