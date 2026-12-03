@@ -5,6 +5,7 @@
 #include <sys/un.h>
 #include <string.h>
 #include <unistd.h>
+#include <errno.h>
 #include "common.h"
 
 /*Need to learn how to handle connections errors*/
@@ -62,10 +63,15 @@ int send_command(int socket_fd, const char *command, size_t length) {
             socket_fd,
             command + total_sent,
             length - total_sent,
-            0
+            MSG_NOSIGNAL
         );
 
-        if (bytes_sent <= 0) {
+        if (bytes_sent < 0) {
+            return -1;
+        }
+
+        if (bytes_sent == 0) {
+            errno = EPIPE;
             return -1;
         }
 
@@ -134,6 +140,9 @@ int recv_reply(int socket_fd, char *server_response, size_t response_size) {
     }
 }
 
+
+#ifndef LOGCTL_TEST
+
 int main(){
     
     /* Implementation of UNIX domain socket client */
@@ -144,7 +153,7 @@ int main(){
 
 
         /* Get command from terminal */
-        if (!get_command(client_message, sizeof(client_message))) {
+        if (!get_command(client_message, MAX_LINE + 1)) {
             break;
         }
 
@@ -156,6 +165,8 @@ int main(){
         /* Format message according to standards set for messaging*/
         client_message[command_length] = '\n';
         client_message[command_length + 1] = '\0';
+
+        command_length += 1;
 
         /* Create a socket */
         int network_socket = socket(AF_LOCAL, SOCK_STREAM, 0);
@@ -202,7 +213,7 @@ int main(){
 
         } else {
 
-            perror("recv");
+            perror("recv_reply");
         }
 
         /* Close the socket */
@@ -211,3 +222,5 @@ int main(){
 
     return 0;
 }
+
+#endif

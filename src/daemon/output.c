@@ -34,7 +34,7 @@ int output_init(void) {
 
     // initiate mutex lock and increment global file count
     pthread_mutex_lock(&g_table_lock);
-    g_file_count++;
+    g_file_count = 0;
     for (int i = 0; i < MAX_OUTPUT_FILES; i++) {
         g_files[i].path[0] = '\0';
         g_files[i].fd = -1;
@@ -49,7 +49,7 @@ static int find_or_add_slot(const char *path) {
     pthread_mutex_lock(&g_table_lock);
 
     for (int i = 0; i < g_file_count; i++) {
-        if (strcmp(g_files[i].path == 0)) {
+        if (strcmp(g_files[i].path, path) == 0) {
             pthread_mutex_unlock(&g_table_lock);
             return i;
         } 
@@ -95,7 +95,7 @@ int output_write(int idx, const char *line) {
         }
     }
 
-    size_t len = stlen(line);
+    size_t len = strlen(line);
     size_t written = 0;
     while (written < len) {
         ssize_t n = write(f->fd, line + written, len - written);
@@ -103,6 +103,10 @@ int output_write(int idx, const char *line) {
             if (errno == EINTR) {
                 continue;
             }
+            pthread_mutex_unlock(&f->lock);
+            return -1;
+        }
+        if (n == 0) {
             pthread_mutex_unlock(&f->lock);
             return -1;
         }
