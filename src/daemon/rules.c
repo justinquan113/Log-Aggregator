@@ -71,7 +71,6 @@ int rules_init(const char *path) {
     sem_unlink(sem_name); // clear leftover name from an earlier crash
     g_rw_mutex = sem_open(sem_name, O_CREAT | O_EXCL, 0600, 1);
     if (g_rw_mutex == SEM_FAILED) {
-        sem_close(g_rw_mutex);
         return -1;
     }
     sem_unlink(sem_name); // auto-cleanup when the process exits
@@ -83,6 +82,8 @@ int rules_init(const char *path) {
     g_cfg.min_level = LVL_DEBUG;
 
     if (rules_reload(path) < 0) {
+        sem_close(g_rw_mutex);
+        g_rw_mutex = SEM_FAILED;
         return -1;
     }
     return 0;
