@@ -15,7 +15,6 @@ producers ──▶ /tmp/logd.fifo ──▶ dispatcher ──▶ queue ──�
 ## Build
 
 ```bash
-cd ~/Desktop/Log-Aggravator
 make clean
 make            # logd, logctl, loggen, producer
 ```
@@ -56,10 +55,6 @@ goes out in one `write()` so the kernel can't interleave them.
 ```bash
 ./logctl          # interactive; type: status
 ```
-
-Currently answers `ERR not implemented yet` — `control.c` is still a stub.
-The socket, accept, reply and close path all work.
-
 **4. Live reconfiguration**
 
 ```bash
