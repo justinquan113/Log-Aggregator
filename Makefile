@@ -2,6 +2,7 @@
 #
 #   C (Josen):  logctl, daemon, loggen, producer   - section below, as written
 #   A (Justin): logd, test_workers, dispatcher_test
+# 	B (Paul):   test_part_b - 
 
 # `make` with no argument builds the FIRST target in the file, so `all`
 # has to stay above everything else.
@@ -62,6 +63,14 @@ dispatcher_test: $(CORE) $(DISPATCHER) tests/dispatcher_test.c $(HDR)
 	$(CC) $(CFLAGS) $(CORE) $(DISPATCHER) tests/dispatcher_test.c -o $@
 
 # ======================================================================
+# Part B unit tests
+# ======================================================================
+PART_B = src/daemon/rules.c src/daemon/output.c src/daemon/control.c
+
+test_part_b: src/common.c $(PART_B) tests/test_part_b.c $(HDR)
+	$(CC) $(CFLAGS) src/common.c $(PART_B) tests/test_part_b.c -o $@
+
+# ======================================================================
 # Loggen unit tests
 # ======================================================================
 
@@ -92,7 +101,7 @@ TEST_LOGCTL_SRC = tests/test_logctl/test_logctl.c
 test_logctl: $(TEST_LOGCTL_SRC) $(CLIENT) $(HDR)
 	$(CC) $(CFLAGS) -DLOGCTL_TEST $(TEST_LOGCTL_SRC) -o $@
 
-tests: test_workers dispatcher_test test_loggen test_producer test_harness test_logctl
+tests: test_workers dispatcher_test test_part_b test_loggen test_producer test_harness test_logctl 
 
 test: tests
 	@echo "===== test_workers ====="
@@ -100,6 +109,9 @@ test: tests
 	@echo
 	@echo "===== dispatcher_test ====="
 	@./dispatcher_test
+	@echo
+	@echo "===== test_part_b ====="
+	@./test_part_b
 	@echo
 	@echo "===== test_loggen ====="
 	@./test_loggen
@@ -119,7 +131,7 @@ check:
 # ======================================================================
 
 clean:
-	rm -rf logd logctl loggen daemon producer test_workers dispatcher_test test_loggen test_producer test_harness test_logctl *.dSYM *.o *.csv
+	rm -rf logd logctl loggen daemon producer test_workers dispatcher_test test_part_b test_loggen test_producer test_harness test_logctl *.dSYM *.o
 	rm -f /tmp/logd.fifo /tmp/logd.sock
 
 .PHONY: all clean logctl daemon loggen producer tests test test_loggen test_producer test_harness test_logctl test_workers dispatcher_test checks 
