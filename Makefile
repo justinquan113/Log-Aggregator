@@ -28,7 +28,11 @@ daemon:
 loggen: $(LOGGEN) $(LHDR) $(HDR)
 	$(CC) $(CFLAGS) $(LOGGEN) $(LDFLAGS) -o $@
 
-producer: $(PRODUCER) $(HDR)
+
+include/log_defs.h: loggen defs/events.def
+	./loggen gen
+
+producer: $(PRODUCER) $(HDR) include/log_defs.h
 	$(CC) $(CFLAGS) $(PRODUCER) $(LDFLAGS) -o $@
 
 harness.o: $(HARNESS) $(LHDR) $(HDR)
