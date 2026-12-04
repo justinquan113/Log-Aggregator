@@ -17,7 +17,7 @@ volatile sig_atomic_t g_reload   = 0;
  * void *(*)(void *). This adapts between them.
  */
 static void *dispatcher_thread(void *arg){
-    dispatcher_run(*(int *)arg);
+    dispatcher_run(*(int *)arg, -1);  /* -1 = poll() ignores this slot; no socket in this test */
     return NULL;
 }
 
@@ -41,6 +41,15 @@ int main(void){
         perror("test: open fifo");
         return 1;
     }
+    
+    if(rules_init(RULES_PATH) < 0){
+        fprintf(stderr, "test: rules_init failed on %s\n", RULES_PATH);
+        return 1;
+    }
+    if(output_init() < 0){
+        perror("test: output_init");
+        return 1;
+    }
 
     pthread_t worker;
     pthread_create(&worker, NULL, worker_main, &g_queue);
@@ -57,6 +66,20 @@ int main(void){
 
     /* Two complete lines in ONE write*/
     send(fd, "INFO|web|first\nERROR|db|second\n");
+    
+    /*one complete message split into 3 writes*/
+    send(fd, "INFO|ker");
+    send(fd, "nel|split ");
+    send(fd, "across three writes\n");
+
+    /* A line longer than the 1026-byte accumulator*/
+    {
+        char big[2000];
+        memset(big, 'x', sizeof big - 2);
+        big[sizeof big - 2] = '\n';
+        big[sizeof big - 1] = '\0';
+        send(fd, big);
+    }
 
     sleep(1);
 
@@ -67,9 +90,11 @@ int main(void){
     pthread_join(worker, NULL);
 
     queue_destroy(&g_queue);
+    output_close_all();             /* flush the log files to disk */
     close(fd);
     unlink(FIFO_PATH);
 
-    fprintf(stderr, "--- expected: 3 worker lines, 3 malformed, 1 blank skipped ---\n");
+    fprintf(stderr, "--- expected: 4 routed, 5 malformed (3 + 2 oversized fragments), 1 blank skipped ---\n");
+    fprintf(stderr, "--- check with: cat logs/*.log ---\n");
     return 0;
 }
