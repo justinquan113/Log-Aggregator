@@ -220,7 +220,7 @@ int rules_set(const char *key, const char *value) {
 }
 
 // helper function for output.c, will copy file path for rule index
-int copy_rule_path(int idx, char *buf, size_t buf_sz) {
+int rules_copy_path(int idx, char *buf, size_t buf_sz) {
     if (!buf || buf_sz == 0) {
         return -1;
     }

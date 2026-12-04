@@ -10,7 +10,7 @@
 
 
 
-extern int copy_rules_path(int idx, char *buf, size_t buf_sz);
+extern int rules_copy_path(int idx, char *buf, size_t buf_sz);
 
 #define MAX_OUTPUT_FILES 128
 
@@ -75,7 +75,7 @@ int output_write(int idx, const char *line) {
     }
 
     char path[MAX_PATH_LEN];
-    if (copy_rules_path(idx, path, sizeof(path)) != 0) {
+    if (rules_copy_path(idx, path, sizeof(path)) != 0) {
         return -1;
     }
 
