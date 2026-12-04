@@ -135,10 +135,20 @@ int output_write(int idx, const char *line) {
         f->size = (end >= 0) ? end : 0;
     }
 
+    // ensure line ends with '\n' so every log entry is one complete line
+    char out_buf[MAX_LINE + 2];
     size_t len = strlen(line);
+    if (len > MAX_LINE) {
+        len = MAX_LINE;
+    }
+    memcpy(out_buf, line, len);
+    if (len == 0 || out_buf[len - 1] != '\n') {
+        out_buf[len++] = '\n';
+    }
+
     size_t written = 0;
     while (written < len) {
-        ssize_t n = write(f->fd, line + written, len - written);
+        ssize_t n = write(f->fd, out_buf + written, len - written);
         if (n < 0) {
             if (errno == EINTR) {
                 continue;
