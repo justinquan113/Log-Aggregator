@@ -35,7 +35,7 @@ int control_handle(const char *cmd, char *reply, size_t reply_sz) {
 
         size_t depth = queue_depth(&g_queue);
         unsigned long written = output_lines_written();
-        size_t cur_bytes = output_current_bytes();
+        size_t cur_bytes = output_current_bytes(); 
 
         snprintf(reply, reply_sz,
                  "state: %s\n"

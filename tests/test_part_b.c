@@ -7,6 +7,14 @@
 #include <string.h>
 #include <unistd.h>
 
+queue_t g_queue;
+int g_worker_count = DEFAULT_WORKERS;
+
+size_t queue_depth(queue_t *q) {
+    (void)q;
+    return 0;
+}
+
 #define NUM_READERS     4
 #define READER_ITERS 5000
 #define WRITER_ITERS  200
