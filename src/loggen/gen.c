@@ -151,14 +151,16 @@ int parse_h_command(int argc, char *argv[], int *num_producers, int *repetitions
 
     int opt;
 
+    optind = 2;
+
     while ((opt = getopt(argc, argv, "p:n:")) != -1) {
         switch (opt) {
             case 'p':
-                *num_producers = atoi(optarg); 
+                *num_producers = atoi(optarg);
                 break;
             case 'n':
                 *repetitions = atoi(optarg);
-                *reps_string = optarg;   
+                *reps_string = optarg;
                 break;
             case '?':
                 printf("Usage: %s <command> [-p num] [-n num]\n", argv[0]);
@@ -166,8 +168,8 @@ int parse_h_command(int argc, char *argv[], int *num_producers, int *repetitions
         }
     }
 
-    if (optind >= argc) {
-        printf("Error: Missing command (e.g., 'run')\n");
+    if (*reps_string == NULL) {
+        printf("Usage: %s run -p <producers> -n <messages>\n", argv[0]);
         return EXIT_FAILURE;
     }
 
