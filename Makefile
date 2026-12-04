@@ -134,6 +134,6 @@ clean:
 	rm -rf logd logctl loggen daemon producer test_workers dispatcher_test test_part_b test_loggen test_producer test_harness test_logctl *.dSYM *.o
 	rm -f /tmp/logd.fifo /tmp/logd.sock
 
-.PHONY: all clean logctl daemon loggen producer tests test test_loggen test_producer test_harness test_logctl test_workers dispatcher_test checks 
+.PHONY: all clean logctl daemon loggen producer tests test test_loggen test_producer test_harness test_logctl test_workers dispatcher_test test_part_b 
 
 
