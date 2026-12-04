@@ -11,8 +11,8 @@
 #define READER_ITERS 5000
 #define WRITER_ITERS  200
 
-static const char *TEST_RULES = "/temp_test_files/test_b.conf";
-static const char *BAD_RULES  = "/temp_test_files/broken_test_b.conf";
+static const char *TEST_RULES = "/tmp/test_b.conf";
+static const char *BAD_RULES  = "/tmp/broken_test_b.conf";
 
 static void write_temp_file(const char *path, const char *content) {
     FILE *fp = fopen(path, "w");

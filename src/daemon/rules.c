@@ -7,6 +7,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <fcntl.h>
+#include <unistd.h>
+
 
 // 
 daemon_cfg_t g_cfg = { 
@@ -19,9 +22,9 @@ static rule_t global_rules[MAX_RULES];
 static int g_rule_count = 0;
 
 // First readers-writers lock
-static sem_t           g_rw_mutex;
+static sem_t *g_rw_mutex; // This was changed to pointer when switched to sem_open
 static pthread_mutex_t g_rcount_mutex = PTHREAD_MUTEX_INITIALIZER;
-static int             g_read_count   = 0;
+static int g_read_count   = 0;
 
 /* Retry sem_wait if something interrupts, sem_wait will return -1 and errno will be set to EINTR
 When semaphore is > 0, sem_wait will return 0 and break out of loop */
@@ -39,7 +42,7 @@ void rules_read_begin(void) {
     pthread_mutex_lock(&g_rcount_mutex);
     g_read_count++;
     if (g_read_count == 1) {
-        sem_wait_retry(&g_rw_mutex);
+        sem_wait_retry(g_rw_mutex);
     }
     pthread_mutex_unlock(&g_rcount_mutex);
 }
@@ -48,30 +51,37 @@ void rules_read_end(void) {
     pthread_mutex_lock(&g_rcount_mutex);
     g_read_count--;
     if (g_read_count == 0) {
-        sem_post(&g_rw_mutex);
+        sem_post(g_rw_mutex);
     }
     pthread_mutex_unlock(&g_rcount_mutex);
 }
 
 void rules_write_begin(void) {
-    sem_wait_nointr(&g_rw_mutex);
+    sem_wait_retry(g_rw_mutex);
 }
 
 void rules_write_end(void) {
-    sem_post(&g_rw_mutex);
+    sem_post(g_rw_mutex);
 }
 
 int rules_init(const char *path) {
-    if (sem_init(&g_rw_mutex, 0, 1) != 0) {
+    char sem_name[32];
+    snprintf(sem_name, sizeof(sem_name), "/logd_rw_%ld", (long)getpid());
+
+    sem_unlink(sem_name); // clear leftover name from an earlier crash
+    g_rw_mutex = sem_open(sem_name, O_CREAT | O_EXCL, 0600, 1);
+    if (g_rw_mutex == SEM_FAILED) {
         return -1;
     }
-    g_read_count = 0;
-    g_rule_count = 0;
-    g_cfg.enabled = 1;
-    g_cfg.max_size = DEFAULT_MAX_SIZE;
+    sem_unlink(sem_name); // auto-cleanup when the process exits
+
+    g_read_count    = 0;
+    g_rule_count    = 0;
+    g_cfg.enabled   = 1;
+    g_cfg.max_size  = DEFAULT_MAX_SIZE;
     g_cfg.min_level = LVL_DEBUG;
 
-    if (rules_reload(path < 0)) {
+    if (rules_reload(path) < 0) {
         return -1;
     }
     return 0;
@@ -210,7 +220,7 @@ int rules_set(const char *key, const char *value) {
 }
 
 // helper function for output.c, will copy file path for rule index
-int copy_rule_path(int idx, char *buf, size_t buf_sz) {
+int rules_copy_path(int idx, char *buf, size_t buf_sz) {
     if (!buf || buf_sz == 0) {
         return -1;
     }
