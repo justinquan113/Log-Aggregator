@@ -28,7 +28,11 @@ daemon:
 loggen: $(LOGGEN) $(LHDR) $(HDR)
 	$(CC) $(CFLAGS) $(LOGGEN) $(LDFLAGS) -o $@
 
-producer: $(PRODUCER) $(HDR)
+
+include/log_defs.h: loggen defs/events.def
+	./loggen gen
+
+producer: $(PRODUCER) $(HDR) include/log_defs.h
 	$(CC) $(CFLAGS) $(PRODUCER) $(LDFLAGS) -o $@
 
 harness.o: $(HARNESS) $(LHDR) $(HDR)
@@ -113,6 +117,9 @@ test: tests
 	@echo "===== test logctl ====="
 	@./test_logctl
 
+
+check: 
+	bash tests/check.sh
 # ======================================================================
 # Shared targets - make cannot have two rules with the same name, so
 # these three are the only places the two sections meet.
@@ -122,6 +129,6 @@ clean:
 	rm -rf logd queue_test test_workers dispatcher_test logctl loggen daemon producer test_workers dispatcher_test test_loggen test_producer test_harness test_logctl *.dSYM *.o
 	rm -f /tmp/logd.fifo /tmp/logd.sock
 
-.PHONY: all clean logctl daemon loggen producer tests test test_loggen test_producer test_harness test_logctl test_workers dispatcher_test
+.PHONY: all clean logctl daemon loggen producer tests test test_loggen test_producer test_harness test_logctl test_workers dispatcher_test checks 
 
 
