@@ -106,15 +106,18 @@ test: tests
 	@echo "===== test logctl ====="
 	@./test_logctl
 
+
+check: 
+	bash tests/check.sh
 # ======================================================================
 # Shared targets - make cannot have two rules with the same name, so
 # these three are the only places the two sections meet.
 # ======================================================================
 
 clean:
-	rm -rf logd logctl loggen daemon producer test_workers dispatcher_test test_loggen test_producer test_harness test_logctl *.dSYM *.o
+	rm -rf logd logctl loggen daemon producer test_workers dispatcher_test test_loggen test_producer test_harness test_logctl *.dSYM *.o *.csv
 	rm -f /tmp/logd.fifo /tmp/logd.sock
 
-.PHONY: all clean logctl daemon loggen producer tests test test_loggen test_producer test_harness test_logctl test_workers dispatcher_test
+.PHONY: all clean logctl daemon loggen producer tests test test_loggen test_producer test_harness test_logctl test_workers dispatcher_test checks 
 
 
