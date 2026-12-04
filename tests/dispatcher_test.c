@@ -66,6 +66,20 @@ int main(void){
 
     /* Two complete lines in ONE write*/
     send(fd, "INFO|web|first\nERROR|db|second\n");
+    
+    /*one complete message split into 3 writes*/
+    send(fd, "INFO|ker");
+    send(fd, "nel|split ");
+    send(fd, "across three writes\n");
+
+    /* A line longer than the 1026-byte accumulator*/
+    {
+        char big[2000];
+        memset(big, 'x', sizeof big - 2);
+        big[sizeof big - 2] = '\n';
+        big[sizeof big - 1] = '\0';
+        send(fd, big);
+    }
 
     sleep(1);
 
@@ -80,7 +94,7 @@ int main(void){
     close(fd);
     unlink(FIFO_PATH);
 
-    fprintf(stderr, "--- expected: 3 routed, 3 malformed, 1 blank skipped ---\n");
+    fprintf(stderr, "--- expected: 4 routed, 5 malformed (3 + 2 oversized fragments), 1 blank skipped ---\n");
     fprintf(stderr, "--- check with: cat logs/*.log ---\n");
     return 0;
 }

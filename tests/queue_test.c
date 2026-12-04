@@ -4,8 +4,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>   /* usleep */
 
-#define N_MESSAGES 10000
+#define N_MESSAGES 5000
 
 static queue_t q;
 
@@ -37,6 +38,9 @@ static void *consumer(void *arg){
       so this drains everything before exiting*/
     while(queue_pop(&q, &m)){
         popped++;
+
+        /*Deliberately slower than the producer, so a backlog builds up*/
+        usleep(20);
     }
 
     return NULL;
@@ -52,19 +56,32 @@ int main(void){
     pthread_create(&id1, NULL, producer, NULL);
     pthread_create(&id2, NULL, consumer, NULL);
 
-    /*wait for the producer to finish pushing BEFORE shutting the queue
-      down, or we would cut it off mid-run*/
+   
     pthread_join(id1, NULL);
+
+    size_t queued_at_shutdown = queue_depth(&q);
 
     /*wake the consumer so it can drain and exit, then wait for it*/
     queue_shutdown(&q);
     pthread_join(id2, NULL);
 
+    size_t depth_after = queue_depth(&q);
     queue_destroy(&q);
 
-    printf("pushed  %d\n", pushed);
-    printf("popped  %d\n", popped);
-    printf("\n%s\n", (pushed == popped) ? "PASS" : "FAIL");
+    printf("pushed              %d\n", pushed);
+    printf("popped              %d\n", popped);
+    printf("queued at shutdown  %zu\n", queued_at_shutdown);
+    printf("depth after drain   %zu\n", depth_after);
 
-    return (pushed == popped) ? 0 : 1;
+    int no_loss  = (pushed == popped);
+    int drained  = (depth_after == 0);
+    int exercised = (queued_at_shutdown > 0);
+
+    if(!exercised){
+        printf("\nWARNING: queue was empty at shutdown - drain path not exercised\n");
+    }
+
+    printf("\n%s\n", (no_loss && drained) ? "PASS" : "FAIL");
+
+    return (no_loss && drained) ? 0 : 1;
 }
