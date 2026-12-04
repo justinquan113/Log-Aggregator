@@ -235,3 +235,11 @@ int rules_copy_path(int idx, char *buf, size_t buf_sz) {
 
     return x;
 }
+
+// another helper function for output.c
+size_t rules_get_max_size(void) {
+    rules_read_begin();
+    size_t sz = g_cfg.max_size;
+    rules_read_end();
+    return sz;
+}
