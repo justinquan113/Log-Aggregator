@@ -278,7 +278,7 @@ extern int     g_worker_count;   /* from -w N, default DEFAULT_WORKERS */
 /* dispatcher.c: owns the poll() loop. Returns when g_shutdown is set.
  * Week 1: FIFO only. Week 2 gains a listen_fd parameter for the control
  * socket, which is why main.c opens the fds rather than the dispatcher. */
-void dispatcher_run(int fifo_fd);
+void dispatcher_run(int fifo_fd, int listen_fd);
 
 /* workers.c: pthread entry point. arg is &g_queue. */
 void *worker_main(void *arg);

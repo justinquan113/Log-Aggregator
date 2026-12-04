@@ -41,25 +41,29 @@ harness.o: $(HARNESS) $(LHDR) $(HDR)
 # Everything depends on the shared contract: touch common.h and all three
 # binaries rebuild, so nobody ever runs against a stale struct layout.
 CORE       = src/common.c src/daemon/queue.c src/daemon/workers.c
+ROUTING    = src/daemon/rules.c src/daemon/output.c src/daemon/control.c
 DISPATCHER = src/daemon/dispatcher.c
-DAEMON     = $(CORE) $(DISPATCHER) src/daemon/main.c
+DAEMON     = $(CORE) $(DISPATCHER) src/daemon/main.c src/daemon/rules.c src/daemon/output.c src/daemon/control.c
 
 logd: $(DAEMON) $(HDR)
 	$(CC) $(CFLAGS) $(DAEMON) -o $@
 
+# The bounded queue ALONE: 1 producer, 4 consumers, 10000 messages through
+# a 1024-slot ring. Uses its own counting consumer rather than worker_main,
+# so it links against queue.c only - no rules table, no sem_init, no
+# rules.conf. Runs anywhere, including macOS.
+queue_test: src/daemon/queue.c tests/queue_test.c $(HDR)
+	$(CC) $(CFLAGS) src/daemon/queue.c tests/queue_test.c -o $@
 
-# Queue + worker pool only. No FIFO, no poll(), no signals - main() in the
-# test plays the dispatcher's role by pushing directly.
-#
-# Week 2: once worker_main() calls rules_match()/output_write(), add
-# src/daemon/rules.c and src/daemon/output.c to both lines below.
-test_workers: $(CORE) tests/workers_test.c $(HDR)
-	$(CC) $(CFLAGS) $(CORE) tests/workers_test.c -o $@
+# Queue + worker pool, with real routing. Needs Paul's rules.c/output.c,
+# which means it needs a working sem_init - it will not run on macOS.
+test_workers: $(CORE) $(ROUTING) tests/workers_test.c $(HDR)
+	$(CC) $(CFLAGS) $(CORE) $(ROUTING) tests/workers_test.c -o $@
 
 # Real FIFO and real poll() loop, with dispatcher_run on its own thread so
 # the test's main() can write to the FIFO and then set g_shutdown.
-dispatcher_test: $(CORE) $(DISPATCHER) tests/dispatcher_test.c $(HDR)
-	$(CC) $(CFLAGS) $(CORE) $(DISPATCHER) tests/dispatcher_test.c -o $@
+dispatcher_test: $(CORE) $(ROUTING) $(DISPATCHER) tests/dispatcher_test.c $(HDR)
+	$(CC) $(CFLAGS) $(CORE) $(ROUTING) $(DISPATCHER) tests/dispatcher_test.c -o $@
 
 # ======================================================================
 # Loggen unit tests
@@ -92,9 +96,12 @@ TEST_LOGCTL_SRC = tests/test_logctl/test_logctl.c
 test_logctl: $(TEST_LOGCTL_SRC) $(CLIENT) $(HDR)
 	$(CC) $(CFLAGS) -DLOGCTL_TEST $(TEST_LOGCTL_SRC) -o $@
 
-tests: test_workers dispatcher_test test_loggen test_producer test_harness test_logctl
+tests: queue_test test_workers dispatcher_test test_loggen test_producer test_harness test_logctl
 
 test: tests
+	@echo "===== queue_test ====="
+	@./queue_test
+	@echo
 	@echo "===== test_workers ====="
 	@./test_workers
 	@echo
@@ -119,7 +126,7 @@ check:
 # ======================================================================
 
 clean:
-	rm -rf logd logctl loggen daemon producer test_workers dispatcher_test test_loggen test_producer test_harness test_logctl *.dSYM *.o *.csv
+	rm -rf logd queue_test test_workers dispatcher_test logctl loggen daemon producer test_workers dispatcher_test test_loggen test_producer test_harness test_logctl *.dSYM *.o
 	rm -f /tmp/logd.fifo /tmp/logd.sock
 
 .PHONY: all clean logctl daemon loggen producer tests test test_loggen test_producer test_harness test_logctl test_workers dispatcher_test checks 
