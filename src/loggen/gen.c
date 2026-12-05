@@ -176,7 +176,7 @@ int parse_h_command(int argc, char *argv[], int *num_producers, int *repetitions
     return 0;
 }
 
-int generate_header_file () {
+int generate_header_file(void) {
 
         FILE *log_file;
         FILE *def_file = fopen(EVENTS_PATH, "r");

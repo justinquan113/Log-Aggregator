@@ -59,7 +59,7 @@ goes out in one `write()` so the kernel can't interleave them.
 
 ```bash
 # add a rule ABOVE the * line, for example web INFO logs/web.log
-kill -HUP $(pgrep -f './logd')   /*triggers rules reload*/
+kill -HUP $(pgrep -f '\./logd')   #triggers rules reload
 echo "INFO|web|after reload" > /tmp/logd.fifo
 cat logs/web.log
 ```
@@ -70,7 +70,7 @@ written stay where they were; only new ones use the new rules.
 **5. Clean shutdown, and the count**
 
 ```bash
-kill -TERM $(pgrep -f './logd') /*shuts down the queue and the workers will drain anything in it*/
+kill -TERM $(pgrep -f '\./logd') #shuts down the queue and the workers will drain anything in it
 cat logs/*.log | wc -l
 ```
 

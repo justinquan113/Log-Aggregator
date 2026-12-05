@@ -143,7 +143,7 @@ int recv_reply(int socket_fd, char *server_response, size_t response_size) {
 
 #ifndef LOGCTL_TEST
 
-int main(){
+int main(void){
     
     /* Implementation of UNIX domain socket client */
     char client_message[MAX_LINE + 2] = {0};
