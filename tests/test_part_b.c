@@ -6,6 +6,15 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#include <sys/stat.h>
+
+queue_t g_queue;
+int g_worker_count = DEFAULT_WORKERS;
+
+size_t queue_depth(queue_t *q) {
+    (void)q;
+    return 0;
+}
 
 #define NUM_READERS     4
 #define READER_ITERS 5000
@@ -116,6 +125,42 @@ int main(void) {
     printf("Lines written: %lu (expected %lu)\n", actual, expected);
     assert(actual == expected);
 
+
+    // verify rotation created .1 backup files
+    struct stat st;
+    assert(stat("logs/test_auth.log.1", &st) == 0);
+    assert(stat("logs/test_all.log.1", &st) == 0);
+
+    // verify output_write handles lines missing a trailing '\n' (as dispatcher sends)
+    assert(output_write(0, "WARN|auth|no trailing newline") == 0);
+
+    // verify control_handle commands
+    char reply[REPLY_MAX];
+
+    assert(control_handle("status", reply, sizeof(reply)) == 0);
+    assert(strstr(reply, "state: on") != NULL);
+    assert(strstr(reply, "lines_written:") != NULL);
+    assert(strstr(reply, "current_size:") != NULL);
+    assert(strstr(reply, "OK\n") != NULL);
+
+    assert(control_handle("off", reply, sizeof(reply)) == 0);
+    assert(rules_match("auth", LVL_WARN) == -1);
+
+    assert(control_handle("on", reply, sizeof(reply)) == 0);
+    assert(rules_match("auth", LVL_WARN) == 0);
+
+    assert(control_handle("set max_size 1024", reply, sizeof(reply)) == 0);
+    assert(control_handle("set level WARN", reply, sizeof(reply)) == 0);
+    assert(rules_match("auth", LVL_INFO) == -1);
+    assert(control_handle("set level DEBUG", reply, sizeof(reply)) == 0);
+
+    assert(control_handle("reload", reply, sizeof(reply)) == 0);
+    assert(strstr(reply, "rules_loaded:") != NULL);
+    assert(strstr(reply, "OK\n") != NULL);
+
+    assert(control_handle("bogus", reply, sizeof(reply)) == -1);
+    assert(strncmp(reply, "ERR ", 4) == 0);
+    
     output_close_all();
     unlink(TEST_RULES);
     unlink(BAD_RULES);

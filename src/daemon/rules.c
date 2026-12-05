@@ -11,7 +11,7 @@
 #include <unistd.h>
 
 
-// 
+
 daemon_cfg_t g_cfg = { 
     .enabled = 1,
     .max_size = DEFAULT_MAX_SIZE,
@@ -22,13 +22,13 @@ static rule_t global_rules[MAX_RULES];
 static int g_rule_count = 0;
 
 // First readers-writers lock
-static sem_t *g_rw_mutex; // This was changed to pointer when switched to sem_open
+static sem_t *g_rw_mutex = SEM_FAILED; // This was changed to pointer when switched to sem_open
 static pthread_mutex_t g_rcount_mutex = PTHREAD_MUTEX_INITIALIZER;
 static int g_read_count   = 0;
 
 /* Retry sem_wait if something interrupts, sem_wait will return -1 and errno will be set to EINTR
 When semaphore is > 0, sem_wait will return 0 and break out of loop */
-int sem_wait_retry(sem_t *sem) {
+static int sem_wait_retry(sem_t *sem) {
     while (sem_wait(sem) == -1) {
         if (errno != EINTR) {
             return -1;
@@ -82,6 +82,8 @@ int rules_init(const char *path) {
     g_cfg.min_level = LVL_DEBUG;
 
     if (rules_reload(path) < 0) {
+        sem_close(g_rw_mutex);
+        g_rw_mutex = SEM_FAILED;
         return -1;
     }
     return 0;
@@ -234,4 +236,12 @@ int rules_copy_path(int idx, char *buf, size_t buf_sz) {
     rules_read_end();
 
     return x;
+}
+
+// another helper function for output.c
+size_t rules_get_max_size(void) {
+    rules_read_begin();
+    size_t sz = g_cfg.max_size;
+    rules_read_end();
+    return sz;
 }

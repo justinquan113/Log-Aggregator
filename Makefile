@@ -2,6 +2,7 @@
 #
 #   C (Josen):  logctl, daemon, loggen, producer   - section below, as written
 #   A (Justin): logd, test_workers, dispatcher_test
+# 	B (Paul):   test_part_b - 
 
 # `make` with no argument builds the FIRST target in the file, so `all`
 # has to stay above everything else.
@@ -41,7 +42,7 @@ harness.o: $(HARNESS) $(LHDR) $(HDR)
 # Everything depends on the shared contract: touch common.h and all three
 # binaries rebuild, so nobody ever runs against a stale struct layout.
 CORE       = src/common.c src/daemon/queue.c src/daemon/workers.c
-ROUTING    = src/daemon/rules.c src/daemon/output.c src/daemon/control.c
+ROUTING    = src/daemon/rules.c src/daemon/output.c
 DISPATCHER = src/daemon/dispatcher.c
 DAEMON     = $(CORE) $(DISPATCHER) src/daemon/main.c src/daemon/rules.c src/daemon/output.c src/daemon/control.c
 
@@ -62,8 +63,16 @@ test_workers: $(CORE) $(ROUTING) tests/workers_test.c $(HDR)
 
 # Real FIFO and real poll() loop, with dispatcher_run on its own thread so
 # the test's main() can write to the FIFO and then set g_shutdown.
-dispatcher_test: $(CORE) $(ROUTING) $(DISPATCHER) tests/dispatcher_test.c $(HDR)
-	$(CC) $(CFLAGS) $(CORE) $(ROUTING) $(DISPATCHER) tests/dispatcher_test.c -o $@
+dispatcher_test: $(CORE) $(ROUTING) src/daemon/control.c $(DISPATCHER) tests/dispatcher_test.c $(HDR)
+	$(CC) $(CFLAGS) $(CORE) $(ROUTING) src/daemon/control.c $(DISPATCHER) tests/dispatcher_test.c -o $@
+
+# ======================================================================
+# Part B unit tests
+# ======================================================================
+PART_B = src/daemon/rules.c src/daemon/output.c src/daemon/control.c
+
+test_part_b: src/common.c $(PART_B) tests/test_part_b.c $(HDR)
+	$(CC) $(CFLAGS) src/common.c $(PART_B) tests/test_part_b.c -o $@
 
 # ======================================================================
 # Loggen unit tests
@@ -96,7 +105,7 @@ TEST_LOGCTL_SRC = tests/test_logctl/test_logctl.c
 test_logctl: $(TEST_LOGCTL_SRC) $(CLIENT) $(HDR)
 	$(CC) $(CFLAGS) -DLOGCTL_TEST $(TEST_LOGCTL_SRC) -o $@
 
-tests: queue_test test_workers dispatcher_test test_loggen test_producer test_harness test_logctl
+tests: queue_test test_workers dispatcher_test test_part_b test_loggen test_producer test_harness test_logctl
 
 test: tests
 	@echo "===== queue_test ====="
@@ -107,6 +116,9 @@ test: tests
 	@echo
 	@echo "===== dispatcher_test ====="
 	@./dispatcher_test
+	@echo
+	@echo "===== test_part_b ====="
+	@./test_part_b
 	@echo
 	@echo "===== test_loggen ====="
 	@./test_loggen
@@ -126,9 +138,9 @@ check:
 # ======================================================================
 
 clean:
-	rm -rf logd queue_test test_workers dispatcher_test logctl loggen daemon producer test_workers dispatcher_test test_loggen test_producer test_harness test_logctl *.dSYM *.o
+	rm -rf logd queue_test test_workers dispatcher_test test_part_b logctl loggen daemon producer test_loggen test_producer test_harness test_logctl *.dSYM *.o
 	rm -f /tmp/logd.fifo /tmp/logd.sock
 
-.PHONY: all clean logctl daemon loggen producer tests test test_loggen test_producer test_harness test_logctl test_workers dispatcher_test checks 
+.PHONY: all clean logctl daemon loggen producer tests test test_loggen test_producer test_harness test_logctl test_workers dispatcher_test test_part_b 
 
 
