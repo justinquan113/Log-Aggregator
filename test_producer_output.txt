@@ -1,0 +1,5 @@
+INFO|auth|file %s opened
+INFO|auth|file %s opened
+DEBUG|auth|debug information: %s
+WARN|auth|file %s deleted
+ERROR|auth|process %s crashed with code %d

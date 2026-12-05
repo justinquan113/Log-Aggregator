@@ -140,8 +140,11 @@ int parse_def (const char *definition, char *event_ID, size_t ID_size, level_t *
 
 /* Parse a command given to loggen */
 int parse_h_command(int argc, char *argv[], int *num_producers, int *repetitions, char **reps_string){
-
     int opt;
+    if (argc < 2) {
+        printf("Error: Missing command (e.g., 'run')\n");
+        return EXIT_FAILURE;
+    }
 
     optind = 2;
 
@@ -158,11 +161,6 @@ int parse_h_command(int argc, char *argv[], int *num_producers, int *repetitions
                 printf("Usage: %s <command> [-p num] [-n num]\n", argv[0]);
                 return EXIT_FAILURE;
         }
-    }
-
-    if (*reps_string == NULL) {
-        printf("Usage: %s run -p <producers> -n <messages>\n", argv[0]);
-        return EXIT_FAILURE;
     }
 
     return 0;
