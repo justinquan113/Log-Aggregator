@@ -42,7 +42,7 @@ harness.o: $(HARNESS) $(LHDR) $(HDR)
 # Everything depends on the shared contract: touch common.h and all three
 # binaries rebuild, so nobody ever runs against a stale struct layout.
 CORE       = src/common.c src/daemon/queue.c src/daemon/workers.c
-ROUTING    = src/daemon/rules.c src/daemon/output.c src/daemon/control.c
+ROUTING    = src/daemon/rules.c src/daemon/output.c
 DISPATCHER = src/daemon/dispatcher.c
 DAEMON     = $(CORE) $(DISPATCHER) src/daemon/main.c src/daemon/rules.c src/daemon/output.c src/daemon/control.c
 
@@ -63,8 +63,8 @@ test_workers: $(CORE) $(ROUTING) tests/workers_test.c $(HDR)
 
 # Real FIFO and real poll() loop, with dispatcher_run on its own thread so
 # the test's main() can write to the FIFO and then set g_shutdown.
-dispatcher_test: $(CORE) $(ROUTING) $(DISPATCHER) tests/dispatcher_test.c $(HDR)
-	$(CC) $(CFLAGS) $(CORE) $(ROUTING) $(DISPATCHER) tests/dispatcher_test.c -o $@
+dispatcher_test: $(CORE) $(ROUTING) src/daemon/control.c $(DISPATCHER) tests/dispatcher_test.c $(HDR)
+	$(CC) $(CFLAGS) $(CORE) $(ROUTING) src/daemon/control.c $(DISPATCHER) tests/dispatcher_test.c -o $@
 
 # ======================================================================
 # Part B unit tests
