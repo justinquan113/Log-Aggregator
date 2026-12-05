@@ -1,9 +1,7 @@
 
 #include "common.h"
 #include <stdio.h>    
-/* ---------------------------------------------------------------------
- * queue_init - prepare an empty queue.
- * ------------------------------------------------------------------ */
+/*prepare an empty queue*/
 void queue_init(queue_t *q)
 {
     q->head = 0;
@@ -23,9 +21,7 @@ void queue_init(queue_t *q)
 }
 
 
-/* ---------------------------------------------------------------------
- * queue_destroy - release the mutex and condition variables.
- * ------------------------------------------------------------------ */
+/*queue_destroy - release the mutex and condition variables*/
 void queue_destroy(queue_t *q)
 {
     pthread_mutex_destroy(&q->lock);
@@ -34,9 +30,7 @@ void queue_destroy(queue_t *q)
 }
 
 
-/* ---------------------------------------------------------------------
- * queue_push - append one line. Blocks while the queue is full.
- * ------------------------------------------------------------------ */
+/*queue_push - append one line. Blocks while the queue is full*/
 int queue_push(queue_t *q, const char *line)
 {
     /*acquire lock*/
@@ -64,9 +58,7 @@ int queue_push(queue_t *q, const char *line)
 }
 
 
-/* ---------------------------------------------------------------------
- * queue_pop - take the oldest line. Blocks while the queue is empty.
- * ------------------------------------------------------------------ */
+/*take the oldest line. Blocks while the queue is empty*/
 int queue_pop(queue_t *q, msg_t *out)
 {
     pthread_mutex_lock(&q->lock);
@@ -91,9 +83,7 @@ int queue_pop(queue_t *q, msg_t *out)
 
 }
 
-/* ---------------------------------------------------------------------
- * queue_shutdown - tell everyone to stop.
- * ------------------------------------------------------------------ */
+/*tell everyone to stop*/
 void queue_shutdown(queue_t *q)
 {
     pthread_mutex_lock(&q->lock);
@@ -105,9 +95,7 @@ void queue_shutdown(queue_t *q)
     pthread_mutex_unlock(&q->lock);
 }
 
-/* ---------------------------------------------------------------------
- * queue_depth - current number of queued messages, for `logctl status`.
- * ------------------------------------------------------------------ */
+/*current number of queued messages, for `logctl status*/
 size_t queue_depth(queue_t *q)
 {
     size_t queue_count;

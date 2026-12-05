@@ -6,14 +6,8 @@
 #include <limits.h>
 #include <fcntl.h>
 #include <errno.h>
-
 #include "log_defs.h"
 #include "common.h"
-
-/* Notes
-    - Need to allow for comments to occur
-    - Need to figure out %s and %d for messages
-*/
 
 const char *severity_translations[] = {
     "DEBUG",

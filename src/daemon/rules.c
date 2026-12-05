@@ -1,5 +1,4 @@
 #include "common.h"
-
 #include <ctype.h>
 #include <errno.h>
 #include <pthread.h>
@@ -9,8 +8,6 @@
 #include <string.h>
 #include <fcntl.h>
 #include <unistd.h>
-
-
 
 daemon_cfg_t g_cfg = { 
     .enabled = 1,
@@ -37,7 +34,7 @@ static int sem_wait_retry(sem_t *sem) {
     return 0;
 }
 
-//
+
 void rules_read_begin(void) {
     pthread_mutex_lock(&g_rcount_mutex);
     g_read_count++;

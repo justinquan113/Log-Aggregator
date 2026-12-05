@@ -19,14 +19,6 @@
 #define WARN "WARN"
 #define ERROR "ERROR"
 
-/* Notes
-    - Need to allow for comments to occur
-    - Crashes if there is blank lines in .def
-    - Only supports ordinary messages i.e. Parser does not accept quotations within messages
-    - Check for duplicates
-    - Can optimize the for loop into a function when writing to file
-*/
-
 const char *severity_names[] = {
     "LVL_DEBUG",
     "LVL_INFO",

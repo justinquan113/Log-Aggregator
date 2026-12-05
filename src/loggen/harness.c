@@ -6,8 +6,6 @@
 #include <sys/wait.h>
 #include <errno.h>
 
-
-
 int run_command(char* reps_string, int num_producers, long long expected_msg) {
     
 

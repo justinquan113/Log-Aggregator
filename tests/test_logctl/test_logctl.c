@@ -5,7 +5,6 @@
 #include <sys/socket.h>
 #include <sys/types.h>
 #include <sys/wait.h>
-
 #include "common.h"
 
 /* Include the functions being tested, without its main() */

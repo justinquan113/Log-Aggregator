@@ -1,13 +1,4 @@
-# Group 6 - Concurrent POSIX Log Aggregation Daemon
-#
-#   C (Josen):  logctl, daemon, loggen, producer   - section below, as written
-#   A (Justin): logd, test_workers, dispatcher_test
-# 	B (Paul):   test_part_b - 
 
-# `make` with no argument builds the FIRST target in the file, so `all`
-# has to stay above everything else.
-# logd is first so a failure in the tooling targets does not block the
-# daemon build. (producer currently fails - see note at the bottom.)
 all: logd logctl loggen producer
 
 CC = gcc
@@ -39,8 +30,6 @@ producer: $(PRODUCER) $(HDR) include/log_defs.h
 harness.o: $(HARNESS) $(LHDR) $(HDR)
 	$(CC) $(CFLAGS) -c $(HARNESS) -o $@
 
-# Everything depends on the shared contract: touch common.h and all three
-# binaries rebuild, so nobody ever runs against a stale struct layout.
 CORE       = src/common.c src/daemon/queue.c src/daemon/workers.c
 ROUTING    = src/daemon/rules.c src/daemon/output.c
 DISPATCHER = src/daemon/dispatcher.c
@@ -49,20 +38,12 @@ DAEMON     = $(CORE) $(DISPATCHER) src/daemon/main.c src/daemon/rules.c src/daem
 logd: $(DAEMON) $(HDR)
 	$(CC) $(CFLAGS) $(DAEMON) -o $@
 
-# The bounded queue ALONE: 1 producer, 4 consumers, 10000 messages through
-# a 1024-slot ring. Uses its own counting consumer rather than worker_main,
-# so it links against queue.c only - no rules table, no sem_init, no
-# rules.conf. Runs anywhere, including macOS.
 queue_test: src/daemon/queue.c tests/queue_test.c $(HDR)
 	$(CC) $(CFLAGS) src/daemon/queue.c tests/queue_test.c -o $@
 
-# Queue + worker pool, with real routing. Needs Paul's rules.c/output.c,
-# which means it needs a working sem_init - it will not run on macOS.
 test_workers: $(CORE) $(ROUTING) tests/workers_test.c $(HDR)
 	$(CC) $(CFLAGS) $(CORE) $(ROUTING) tests/workers_test.c -o $@
 
-# Real FIFO and real poll() loop, with dispatcher_run on its own thread so
-# the test's main() can write to the FIFO and then set g_shutdown.
 dispatcher_test: $(CORE) $(ROUTING) src/daemon/control.c $(DISPATCHER) tests/dispatcher_test.c $(HDR)
 	$(CC) $(CFLAGS) $(CORE) $(ROUTING) src/daemon/control.c $(DISPATCHER) tests/dispatcher_test.c -o $@
 
